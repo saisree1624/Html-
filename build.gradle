@@ -1,0 +1,39 @@
+plugins {
+    id 'base'
+}
+
+group = 'com.cisco.esim'
+version = '1.0.0'
+
+def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
+
+def npmCommand = { List<String> args ->
+    if (isWindows) {
+        return ["cmd", "/c", "npm"] + args
+    } else {
+        // login shell loads ~/.zshrc (nvm), then runs npm
+        def cmd = "npm " + args.collect { it.contains(' ') ? "\"$it\"" : it }.join(' ')
+        return ["zsh", "-lc", cmd]
+    }
+}
+
+tasks.register('npmInstall', Exec) {
+    group = "frontend"
+    commandLine npmCommand(["install"])
+}
+
+tasks.register('npmStart', Exec) {
+    group = "frontend"
+    commandLine npmCommand(["start"])
+}
+
+tasks.register('npmBuild', Exec) {
+    group = "frontend"
+    commandLine npmCommand(["run", "build"])
+}
+
+tasks.register('cleanFrontend', Delete) {
+    delete "node_modules", "dist", "build"
+}
+
+clean.dependsOn cleanFrontend
